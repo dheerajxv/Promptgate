@@ -1,0 +1,4 @@
+# Python Clean Code Tips
+1. Prefer dataclasses for structured records.
+2. Use pathlib.Path instead of manual string concatenation for file paths.
+3. Use ast.literal_eval or an explicit AST walker instead of eval().

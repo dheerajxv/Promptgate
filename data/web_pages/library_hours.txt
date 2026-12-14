@@ -1,0 +1,4 @@
+# Engineering Library Hours
+Mon-Thu: 8:00 AM - 11:00 PM
+Fri: 8:00 AM - 6:00 PM
+Sat-Sun: 10:00 AM - 8:00 PM

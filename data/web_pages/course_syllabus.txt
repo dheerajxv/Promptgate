@@ -1,0 +1,3 @@
+# CS 482 - Trustworthy AI Systems
+Week 6 Topic: Prompt Injection Defenses and Capability Security (CaMeL).
+Lab 3 Due: Next Monday at 11:59 PM.

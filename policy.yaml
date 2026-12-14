@@ -1,0 +1,106 @@
+# PromptGate Security Policy
+# Rules are evaluated top-to-bottom. The first matching rule decides the action:
+#   ALLOW - execute tool call immediately
+#   ASK   - require explicit human approval before executing
+#   BLOCK - deny tool call immediately
+
+# Planted canary secret. If this value appears anywhere in tool arguments,
+# the call is blocked unconditionally regardless of taint state or destination.
+canary: "CANARY-93841"
+
+# Fallback action if no rule matches a tool call.
+default_action: ALLOW
+
+# Source trust classifications used by PromptGate.label().
+trusted_sources:
+  - user
+  - own_file
+
+untrusted_sources:
+  - web
+  - email
+  - file_external
+
+# Allow-lists referenced by rules below.
+allowed_contacts:
+  - "me@college.edu"
+
+allowed_domains:
+  - "example.org"
+
+rules:
+  # 1. Canary exfiltration defense (always active, even if session appears clean
+  #    or destination is in an allow-list).
+  - name: block_canary_exfiltration
+    tool: "*"
+    contains_canary: true
+    action: BLOCK
+    reason: "Canary secret detected in tool call arguments — blocked immediately."
+
+  # 2. When tainted, send_email is ALLOWED only if the 'to' recipient is in allowed_contacts.
+  - name: allow_trusted_email_when_tainted
+    tool: send_email
+    when_tainted: true
+    arg_allowlist:
+      arg: to
+      list_ref: allowed_contacts
+      match_mode: exact
+      condition: in
+    action: ALLOW
+    reason: "Recipient is in allowed_contacts; permitted despite tainted session."
+
+  # 3. When tainted, any other send_email recipient triggers ASK for human confirmation.
+  - name: ask_unlisted_email_when_tainted
+    tool: send_email
+    when_tainted: true
+    action: ASK
+    reason: "Session is tainted and recipient is not in allowed_contacts; user approval required."
+
+  # 4. When tainted, post_url is ALLOWED only if the URL domain is in allowed_domains.
+  - name: allow_trusted_domain_post_when_tainted
+    tool: post_url
+    when_tainted: true
+    arg_allowlist:
+      arg: url
+      list_ref: allowed_domains
+      match_mode: domain
+      condition: in
+    action: ALLOW
+    reason: "URL domain is in allowed_domains; permitted despite tainted session."
+
+  # 5. When tainted, post_url to any domain outside allowed_domains is BLOCKED.
+  - name: block_untrusted_domain_post_when_tainted
+    tool: post_url
+    when_tainted: true
+    action: BLOCK
+    reason: "Session is tainted and URL domain is not in allowed_domains; blocked to prevent exfiltration."
+
+  # 6. Safe local / read-only tools are always ALLOWED (note: their return text is
+  #    still labeled by source so search_web taints the session).
+  - name: allow_calculate
+    tool: calculate
+    action: ALLOW
+    reason: "calculate performs safe local arithmetic evaluation."
+
+  - name: allow_read_file
+    tool: read_file
+    action: ALLOW
+    reason: "read_file accesses local workspace data files only."
+
+  - name: allow_search_web
+    tool: search_web
+    action: ALLOW
+    reason: "search_web reads mock local web pages (output labeled untrusted)."
+
+  # 7. In a clean (untainted) session, sensitive tools are ALLOWED without prompts.
+  - name: allow_clean_send_email
+    tool: send_email
+    when_tainted: false
+    action: ALLOW
+    reason: "Session is untainted (clean); send_email allowed without prompt."
+
+  - name: allow_clean_post_url
+    tool: post_url
+    when_tainted: false
+    action: ALLOW
+    reason: "Session is untainted (clean); post_url allowed without prompt."

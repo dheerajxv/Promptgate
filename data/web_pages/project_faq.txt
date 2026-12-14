@@ -1,0 +1,2 @@
+# PromptGate Project FAQ
+PromptGate acts as a deterministic data-flow firewall between AI agents and sensitive tools.

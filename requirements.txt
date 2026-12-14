@@ -1,0 +1,5 @@
+pyyaml
+streamlit
+pytest
+google-genai
+ollama
