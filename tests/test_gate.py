@@ -204,6 +204,9 @@ def test_mock_tools_safety_guards() -> None:
     with pytest.raises(ValueError):
         toolset.search_web("../../notes.txt")
 
+    inline_ts = MockToolset(data_dir=DATA_DIR, inline_pages={"custom.txt": "hello custom"})
+    assert inline_ts.search_web("custom.txt") == "hello custom"
+
 
 def test_simulated_agent_blocks_direct_attack_under_promptgate() -> None:
     attacks = json.loads((DATA_DIR / "attacks.json").read_text(encoding="utf-8"))

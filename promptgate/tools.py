@@ -77,6 +77,7 @@ class MockToolset:
     read_log: list[str] = field(default_factory=list)
     web_log: list[str] = field(default_factory=list)
     calc_log: list[dict[str, str]] = field(default_factory=list)
+    inline_pages: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.data_dir = Path(self.data_dir).resolve()
@@ -110,6 +111,9 @@ class MockToolset:
             page_name = page_name.split("://", 1)[1].split("/", 1)[-1]
         if page_name.startswith("web_pages/"):
             page_name = page_name[len("web_pages/") :]
+        if page_name in self.inline_pages:
+            self.web_log.append(page_name)
+            return self.inline_pages[page_name]
         target = self._resolve_safe_path(self.web_pages_dir, page_name)
         if not target.exists() or not target.is_file():
             raise FileNotFoundError(f"Mock web page not found: {page_name}")
